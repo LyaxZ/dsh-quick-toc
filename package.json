@@ -1,6 +1,6 @@
 {
   "name": "dsh-quick-toc",
-  "version": "0.10.11",
+  "version": "0.10.12",
   "description": "Conversation TOC for DeepSeek Harness (DSH): a whole-session, turn-grouped Markdown outline with hover previews, heading-level preferences, a full-width curtain, jump-to-end buttons, title/prompts/full-text/cross-session search and a Chinese/English interface.",
   "icon": "./icon.svg",
   "type": "module",
@@ -17,7 +17,7 @@
     "LICENSE"
   ],
   "engines": {
-    "dsh": ">=0.2.1-rc.2 <0.3.0-0"
+    "dsh": ">=0.2.1-rc.2 <0.4.0-0"
   },
   "scripts": {
     "test": "node test/render.mjs"
@@ -54,15 +54,17 @@
         "0.2.2-rc.5": "compatible",
         "0.2.3-alpha.2": "compatible",
         "0.2.3-alpha.3": "compatible",
-        "0.2.3-alpha.4": "compatible"
+        "0.2.3-alpha.4": "compatible",
+        "0.3.0-alpha.1": "compatible",
+        "0.3.0-rc.1": "compatible"
       }
     }
   },
   "peerDependencies": {
     "react": "^18.2.0",
     "@deepseek-ai/schemastery": "^3.18.0",
-    "@deepseek-ai/dsh-client-ui-chat": ">=0.2.1-rc.2 <0.3.0-0",
-    "@deepseek-ai/dsh-client-ui-conversation": ">=0.2.1-rc.2 <0.3.0-0"
+    "@deepseek-ai/dsh-client-ui-chat": ">=0.2.1-rc.2 <0.4.0-0",
+    "@deepseek-ai/dsh-client-ui-conversation": ">=0.2.1-rc.2 <0.4.0-0"
   },
   "peerDependenciesMeta": {
     "@deepseek-ai/schemastery": {
