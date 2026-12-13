@@ -901,7 +901,7 @@ const panelX = (node) => {
 const closedStyleLeft = panel.props.style.left;
 const closedTransition = panel.props.style.transition;
 const collapsedLeft = panelX(panel);
-const collapseLine = 1400 - (100 + 48); // innerWidth - (viewport.right + 48)
+const collapseLine = 1400 - (100 + 8); // innerWidth - (viewport.right + 8): the panel opens 8px inside the area's right edge, like the left dock
 ok("right dock collapsed: clip hides exactly the panel width", panel.props.style.clipPath === `inset(0 ${panelW0}px 0 0)`, panel.props.style.clipPath);
 ok("right dock collapsed: the shadow clip has no visible width at rest", (() => {
   const sh = collect(tree, (n) => n.props && n.props["data-dqt-panel-shadow"] === "1")[0];
@@ -5349,6 +5349,26 @@ tSurfClose = surfRender();
 ok("switching to 面板 only closes a curtain that was already open", !curtainUp(tSurfClose), String(curtainUp(tSurfClose)));
 setHostField("surface", "both");
 
+// ---- the chat's own turn lane (DSH 0.3) hides while our docked panel exists ----
+console.log("--- scenario: the official turn lane steps aside for the panel ---");
+{
+  const navStyles = () => headStyles.filter((n) => n.id === "dsh-quick-toc-nav");
+  const navRule = (n) => String((n && n.textContent) || "");
+  const surfRender2 = () => { render(propsFor(SNAP)); return render(propsFor(SNAP)); };
+  setHostField("surface", "both");
+  resetComponent();
+  surfRender2();
+  const withPanel = navStyles();
+  ok("with the docked panel the chat's turn lane is hidden",
+    withPanel.length > 0 && navRule(withPanel[withPanel.length - 1]).includes("nav:has(button[data-index])"),
+    String(withPanel.length));
+  setHostField("surface", "curtain");
+  const before = navStyles().length;
+  surfRender2();
+  ok("...and with 仅幕布 no hide rule is applied (the official lane comes back)",
+    navStyles().length === before, String(navStyles().length - before));
+  setHostField("surface", "both");
+}
 const failed = results.filter((r) => !r).length;
 console.log(`\nsummary: ${results.length - failed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

@@ -2,6 +2,12 @@
 
 All notable changes to **dsh-quick-toc** are documented here. Chinese version: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.10.13] - 2026-12-13
+
+### Changed
+- **The chat's own turn navigation overlapped the panel**: while the side panel is enabled, DSH's own turn-navigation lane is hidden and the panel's indicator is the only one; with the curtain-only view the official lane is shown again.
+- **A right-docked panel kept a gap from the edge**: the panel and its collapsed handle now sit against the conversation's right edge, mirroring the left dock.
+
 ## [0.10.12] - 2026-12-12
 
 ### Changed
