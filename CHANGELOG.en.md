@@ -2,6 +2,11 @@
 
 All notable changes to **dsh-quick-toc** are documented here. Chinese version: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.10.15] - 2026-12-15
+
+### Fixed
+- **DSH 0.3 prereleases could be reported as incompatible**: the compatibility declaration now names the 0.3.0 prerelease line explicitly, so the DSH 0.3.0 release candidates load normally.
+
 ## [0.10.14] - 2026-12-14
 
 ### Changed
