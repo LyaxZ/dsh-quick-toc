@@ -2,6 +2,11 @@
 
 All notable changes to **dsh-quick-toc** are documented here. Chinese version: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.10.16] - 2026-12-21
+
+### Changed
+- **Supports DSH 0.3.0-rc.3 and 0.3.0-rc.4**: no plugin code changed; the compatibility declaration registers these two prereleases, each verified in an isolated environment.
+
 ## [0.10.15] - 2026-12-15
 
 ### Fixed
