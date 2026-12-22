@@ -5369,6 +5369,118 @@ console.log("--- scenario: the official turn lane steps aside for the panel ---"
     navStyles().length === before, String(navStyles().length - before));
   setHostField("surface", "both");
 }
+// ---- a far-back turn in a long session: wait while the host loads, do not resync mid-trip ----
+console.log("--- scenario: a far turn waits while the host is loading history ---");
+{
+  const clock = { v: 800000 };
+  const realNowN = Date.now;
+  Date.now = () => clock.v;
+  const ghostRowOf = (t) => collect(t, (n) => n.props && String(n.props["data-ghost-turn"]) === "1")[0];
+  const toastText = (t) => {
+    const n = collect(t, (x) => x.props && typeof x.props.className === "string" && x.props.className.indexOf("dqt-toast") >= 0)[0];
+    return n ? textOf(n) : "";
+  };
+
+  // (a) the host reports a jump in flight for longer than 8 seconds
+  store.clear(); resetComponent();
+  let callsN = 0, resyncN = 0, releaseN = null;
+  const jumpN = new Promise((res) => { releaseN = res; });
+  provided.sessions = {
+    binding: () => ({ session: {
+      openState: "open", hasMore: true, baseSeq: 900,
+      historyLoadStatus: "loading",
+      loadThrough: (seq) => { callsN++; return jumpN; },
+      resync: () => { resyncN++; return Promise.resolve(); },
+    } }),
+  };
+  let tN = render(projProps(windowOnly3, OUTLINE));
+  ghostRowOf(tN).props.onClick();
+  ok("the click asks the loader immediately", callsN === 1, String(callsN));
+  clock.v += 300; tickTimeouts();
+  tN = render(projProps(windowOnly3, OUTLINE));
+  ok("after a beat the panel says history is loading", toastText(tN).includes("加载"), JSON.stringify(toastText(tN)));
+  for (let i = 0; i < 30; i++) { clock.v += 500; tickTimeouts(); }
+  tN = render(projProps(windowOnly3, OUTLINE));
+  ok("past 8s with the host still loading, the jump is NOT aborted by a resync", resyncN === 0, String(resyncN));
+  ok("...and the loading banner is still up (the wait reads as progress, not as a dead click)", toastText(tN).includes("加载"), JSON.stringify(toastText(tN)));
+
+  // the host finishes paging the turn in
+  const loadedN = {
+    order: ["u1", "a1", "u3", "a3"],
+    nodes: new Map([
+      ["u1", { key: "u1", kind: "user", location: { kind: "turn", turn: { turn: 1 } }, data: { blocks: md("第一轮的问题"), time: 1700000000000 } }],
+      ["a1", { key: "a1", kind: "assistant-step", location: { kind: "turn", turn: { turn: 1 } }, data: { blocks: md("# 第一轮的标题\n正文"), time: 1700000060000 } }],
+    ]),
+  };
+  for (const [k, v] of windowOnly3.nodes) loadedN.nodes.set(k, v);
+  const rowN = elem("div", { dataset: { chatTurn: "1" }, getBoundingClientRect: () => ({ top: 300 - scrollport.scrollTop, left: 0, right: 600, bottom: 700 - scrollport.scrollTop, width: 600, height: 400 }) });
+  rowN.closest = () => scrollport;
+  SELECTORS['[data-chat-turn="1"]'] = rowN;
+  scrollport.scrollTo = nativeScrollEmu;
+  scrollport.lastScroll = null;
+  releaseN();
+  await Promise.resolve(); await Promise.resolve(); await Promise.resolve();
+  tN = render(projProps(loadedN, OUTLINE));
+  clock.v += 500; tickTimeouts();          // the ladder sees the landed turn: finish() clears the banner
+  tN = render(projProps(loadedN, OUTLINE));
+  const closingText = toastText(tN);
+  clock.v += 500; tickTimeouts();          // the 460ms fade-out
+  tN = render(projProps(loadedN, OUTLINE));
+  ok("once the host has paged the turn in, the loading banner clears", !toastText(tN).includes("加载"), JSON.stringify([closingText, toastText(tN)]));
+  ok("...and no resync was ever needed", resyncN === 0, String(resyncN));
+  delete SELECTORS['[data-chat-turn="1"]'];
+
+  // (b) a host that goes idle without ever delivering the turn still gets the once-per-session retry
+  store.clear(); resetComponent();
+  clock.v = 900000;
+  let resyncIdle = 0;
+  provided.sessions = {
+    binding: () => ({ session: {
+      openState: "open", hasMore: true, baseSeq: 900,
+      loadThrough: () => Promise.resolve(),
+      resync: () => { resyncIdle++; return Promise.resolve(); },
+    } }),
+  };
+  let tI = render(projProps(windowOnly3, OUTLINE));
+  ghostRowOf(tI).props.onClick();
+  for (let i = 0; i < 25; i++) { clock.v += 500; tickTimeouts(); }
+  ok("an idle host that never lands the turn still triggers the once-per-session resync", resyncIdle === 1, String(resyncIdle));
+
+  provided.sessions = SESSION_FACE;
+  Date.now = realNowN;
+  store.clear(); resetComponent();
+}
+
+// ---- a far-back unloaded turn asks for a second click before loading the history ----
+console.log("--- scenario: a far-back unloaded turn needs a second click ---");
+{
+  const farOutline = [];
+  for (let i = 1; i <= 5; i++) farOutline.push({ turn: i, seq: 10 * i, prompt: "第" + i + "轮的问题", response: "回答" + i });
+  const loadedTop = {
+    order: ["u1000", "a1000"],
+    nodes: new Map([
+      ["u1000", { key: "u1000", kind: "user", location: { kind: "turn", turn: { turn: 1000 } }, data: { blocks: md("最近一轮的提问"), time: 1700000000000 } }],
+      ["a1000", { key: "a1000", kind: "assistant-step", location: { kind: "turn", turn: { turn: 1000 } }, data: { blocks: md("# 最近一轮的标题\n最近一轮的正文"), time: 1700000060000 } }],
+    ]),
+  };
+  const farLoads = [];
+  provided.sessions = {
+    binding: () => ({ session: { openState: "open", hasMore: true, baseSeq: 99999, loadThrough: (seq) => { farLoads.push(seq); return Promise.resolve(); } } }),
+  };
+  store.clear(); resetComponent();
+  let tFar = render(projProps(loadedTop, farOutline));
+  const ghostFar = collect(tFar, (n) => n.props && String(n.props["data-ghost-turn"]) === "1")[0];
+  ok("the far ghost row is there", !!ghostFar);
+  const toastTextFar = (t) => { const n = collect(t, (x) => x.props && typeof x.props.className === "string" && x.props.className.indexOf("dqt-toast") >= 0)[0]; return n ? textOf(n) : ""; };
+  ghostFar.props.onClick();
+  tFar = render(projProps(loadedTop, farOutline));
+  ok("a far-back ghost turn does NOT start the big history load on the first click", farLoads.length === 0, JSON.stringify(farLoads));
+  ok("...it tells the reader how far back it is and to click again", /999/.test(toastTextFar(tFar)) && toastTextFar(tFar).includes("再点一次"), JSON.stringify(toastTextFar(tFar)));
+  collect(tFar, (n) => n.props && String(n.props["data-ghost-turn"]) === "1")[0].props.onClick();
+  ok("the second click goes ahead and asks the loader", farLoads.length >= 1 && farLoads[0] === 10, JSON.stringify(farLoads));
+  provided.sessions = SESSION_FACE;
+  store.clear(); resetComponent();
+}
 const failed = results.filter((r) => !r).length;
 console.log(`\nsummary: ${results.length - failed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

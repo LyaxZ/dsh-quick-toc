@@ -2,6 +2,12 @@
 
 All notable changes to **dsh-quick-toc** are documented here. Chinese version: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.10.17] - 2026-12-22
+
+### Fixed
+- **Clicking an unloaded historical turn in a long session left the interface unresponsive**: a “Loading earlier history…” notice appears while the host pages the history in, and the view jumps to that turn once it arrives.
+- **A turn far behind the loaded range gave no response after one click**: the first click states how many turns back it is; a second click loads and jumps, so a large amount of history is not pulled in at once.
+
 ## [0.10.16] - 2026-12-21
 
 ### Changed
