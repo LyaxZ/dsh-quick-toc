@@ -5481,6 +5481,37 @@ console.log("--- scenario: a far-back unloaded turn needs a second click ---");
   provided.sessions = SESSION_FACE;
   store.clear(); resetComponent();
 }
+// ---- issue #3: the curtain droplet must not anchor to a foreign tablist ----
+console.log("--- scenario: the curtain droplet ignores a foreign tablist seen before the chat mounted ---");
+{
+  // a floating panel's tab strip (e.g. dsh-fonttune's 界面/代码/对话) sits mid-screen and
+  // is the first [role=tablist] in the document while no conversation is mounted
+  TABLIST = liveTablist;
+  liveTablist.rect = { top: 442, bottom: 480, height: 38 };
+  delete scrollport.parentElement;
+  store.clear(); resetComponent();
+  let tHop = render(propsFor(SNAP));
+  tHop = render(propsFor(SNAP));                 // the measurement lands in an effect
+  const foreignTop = topHandle(tHop) ? topHandle(tHop).props.style.top : null;
+  ok("(setup) with no scrollport ancestors the fallback tablist is all there is", foreignTop === 454, String(foreignTop));
+
+  // now the conversation is mounted: the scrollport sits under the center column, whose
+  // chrome owns the real view tabs (对话/轨迹), above the scrollport
+  const viewTabs = Object.assign({}, liveTablist, { rect: { top: 18, bottom: 44, height: 26 } });
+  const topEl = { parentElement: null, querySelector: (sel) => (sel === '[role="tablist"]' ? viewTabs : null) };
+  const midEl = { parentElement: topEl, querySelector: () => null };
+  scrollport.parentElement = midEl;
+  resetComponent();
+  let tHop2 = render(propsFor(SNAP));
+  tHop2 = render(propsFor(SNAP));
+  const placedTop = topHandle(tHop2) ? topHandle(tHop2).props.style.top : null;
+  ok("the walk's view tabs win over the earlier fallback (the foreign one was never cached)", placedTop === 44 - 26, String(placedTop));
+  ok("...so the droplet sits on the view tabs' line, not at mid-screen", placedTop === 18 && placedTop !== 454, String(placedTop));
+  delete scrollport.parentElement;
+  TABLIST = null;
+  liveTablist.rect = null;
+  store.clear(); resetComponent();
+}
 const failed = results.filter((r) => !r).length;
 console.log(`\nsummary: ${results.length - failed} passed, ${failed} failed`);
 process.exit(failed ? 1 : 0);

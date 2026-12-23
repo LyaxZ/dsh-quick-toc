@@ -2,6 +2,11 @@
 
 All notable changes to **dsh-quick-toc** are documented here. Chinese version: [CHANGELOG.md](CHANGELOG.md).
 
+## [0.10.18] - 2026-12-23
+
+### Fixed
+- **The curtain's top droplet landed in the middle of the conversation text**: it now stays on the lower edge of the view tab strip (Chat / Trajectory / Context …) and is no longer pulled aside by another plugin's tab strip.
+
 ## [0.10.17] - 2026-12-22
 
 ### Fixed
